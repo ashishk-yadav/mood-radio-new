@@ -151,7 +151,7 @@ export const genres: Genre[] = [
     color: "genre-afrobeat",
     gradient: "from-teal-700/80 to-cyan-900/80",
     listeners: 7800,
-    coverImage: "https://images.unsplash.com/photo-1504704911898-68304a7d2571?w=600&q=80",
+    coverImage: "https://images.unsplash.com/photo-1571266028243-e4733b0f0bb0?w=600&q=80",
   },
   {
     id: "alt-desi-rock",

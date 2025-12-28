@@ -4,7 +4,8 @@ export type MoodCategory =
   | "feel-the-feels"
   | "party-mode"
   | "throwback-zone"
-  | "creative-flow";
+  | "creative-flow"
+  | "desi-roots";
 
 export interface MoodInfo {
   id: MoodCategory;
@@ -20,6 +21,7 @@ export const moodCategories: MoodInfo[] = [
   { id: "party-mode", name: "Party Mode", description: "Dance all night", icon: "🎉" },
   { id: "throwback-zone", name: "Throwback Zone", description: "Nostalgia hits different", icon: "📼" },
   { id: "creative-flow", name: "Creative Flow", description: "Focus and create", icon: "🎨" },
+  { id: "desi-roots", name: "Desi Roots", description: "Regional flavors of India", icon: "🇮🇳" },
 ];
 
 export interface Genre {
@@ -309,6 +311,84 @@ export const genres: Genre[] = [
     coverImage: "https://images.unsplash.com/photo-1428592953211-077101b2021b?w=600&q=80",
     mood: "feel-the-feels",
     keywords: ["rain", "monsoon", "indie", "folk", "melancholy", "chai", "cozy"],
+  },
+  // Regional Language Stations
+  {
+    id: "punjabi-dhamaka",
+    name: "Gabru Punjabi Dhamaka",
+    description: "High-energy Punjabi beats & bhangra bangers",
+    color: "genre-workout",
+    gradient: "from-orange-600/80 to-red-800/80",
+    listeners: 32500,
+    coverImage: "https://images.unsplash.com/photo-1504704911898-68304a7d2807?w=600&q=80",
+    mood: "desi-roots",
+    keywords: ["punjabi", "bhangra", "gabru", "dhamaka", "punjab", "regional"],
+  },
+  {
+    id: "haryanvi-swag",
+    name: "Desi Swag Haryanvi Hits",
+    description: "Jaat attitude with bass-heavy beats",
+    color: "genre-midnight",
+    gradient: "from-emerald-700/80 to-teal-900/80",
+    listeners: 18900,
+    coverImage: "https://images.unsplash.com/photo-1493225457124-a3eb161ffa5f?w=600&q=80",
+    mood: "desi-roots",
+    keywords: ["haryanvi", "haryana", "jaat", "swag", "desi", "regional"],
+  },
+  {
+    id: "gujarati-garba",
+    name: "Garba Raas Gujarati Groove",
+    description: "Dandiya nights & festive vibes",
+    color: "genre-afrobeat",
+    gradient: "from-yellow-500/80 to-orange-700/80",
+    listeners: 14200,
+    coverImage: "https://images.unsplash.com/photo-1516450360452-9312f5e86fc7?w=600&q=80",
+    mood: "desi-roots",
+    keywords: ["gujarati", "garba", "dandiya", "navratri", "gujarat", "regional"],
+  },
+  {
+    id: "marathi-masti",
+    name: "Mumbai Marathi Masti",
+    description: "Lavani beats & Marathi pop fusion",
+    color: "genre-latin",
+    gradient: "from-amber-600/80 to-rose-800/80",
+    listeners: 16800,
+    coverImage: "https://images.unsplash.com/photo-1514320291840-2e0a9bf2a9ae?w=600&q=80",
+    mood: "desi-roots",
+    keywords: ["marathi", "lavani", "maharashtra", "mumbai", "masti", "regional"],
+  },
+  {
+    id: "bengali-baul",
+    name: "Kolkata Calling / Bengali Beats",
+    description: "Rabindra Sangeet meets modern Bangla pop",
+    color: "genre-sadboy",
+    gradient: "from-sky-700/80 to-indigo-900/80",
+    listeners: 12400,
+    coverImage: "https://images.unsplash.com/photo-1507838153414-b4b713384a76?w=600&q=80",
+    mood: "desi-roots",
+    keywords: ["bengali", "bangla", "kolkata", "rabindra", "baul", "regional"],
+  },
+  {
+    id: "tamil-kuthu",
+    name: "Chennai Express Kuthu Beats",
+    description: "High-octane Tamil dance anthems",
+    color: "genre-workout",
+    gradient: "from-red-700/80 to-pink-900/80",
+    listeners: 21300,
+    coverImage: "https://images.unsplash.com/photo-1492684223066-81342ee5ff30?w=600&q=80",
+    mood: "desi-roots",
+    keywords: ["tamil", "kuthu", "chennai", "kollywood", "dance", "regional"],
+  },
+  {
+    id: "kannada-sandalwood",
+    name: "Sandalwood Kannada Vibes",
+    description: "Bengaluru beats & Kannada melodies",
+    color: "genre-focus",
+    gradient: "from-violet-700/80 to-purple-900/80",
+    listeners: 9800,
+    coverImage: "https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?w=600&q=80",
+    mood: "desi-roots",
+    keywords: ["kannada", "sandalwood", "bengaluru", "karnataka", "melody", "regional"],
   },
 ];
 

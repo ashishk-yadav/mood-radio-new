@@ -1,8 +1,17 @@
 import { useState, useRef, useEffect } from "react";
-import { Radio, User, Heart, Menu, Search, X } from "lucide-react";
+import { Radio, User, Heart, Menu, Search, X, LogOut, Settings } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
+import { useAuth } from "@/hooks/useAuth";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 
 interface HeaderProps {
   onMenuClick?: () => void;
@@ -19,6 +28,8 @@ export const Header = ({
 }: HeaderProps) => {
   const [isSearchExpanded, setIsSearchExpanded] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
+  const { user, loading, signOut } = useAuth();
+  const navigate = useNavigate();
 
   useEffect(() => {
     if (isSearchExpanded && inputRef.current) {
@@ -38,6 +49,22 @@ export const Header = ({
   const handleClear = () => {
     onSearchChange?.("");
     inputRef.current?.focus();
+  };
+
+  const handleSignOut = async () => {
+    await signOut();
+    navigate("/");
+  };
+
+  const getUserInitials = () => {
+    if (!user?.email) return "U";
+    return user.email.charAt(0).toUpperCase();
+  };
+
+  const getUserDisplayName = () => {
+    if (user?.user_metadata?.name) return user.user_metadata.name;
+    if (user?.email) return user.email.split("@")[0];
+    return "User";
   };
 
   return (
@@ -125,15 +152,52 @@ export const Header = ({
                   <Heart className="h-5 w-5" />
                 </Button>
               </Link>
-              <Link to="/auth">
-                <Button variant="secondary" size="sm" className="hidden sm:flex gap-2">
-                  <User className="h-4 w-4" />
-                  Sign In
-                </Button>
-                <Button variant="ghost" size="icon" className="sm:hidden">
-                  <User className="h-5 w-5" />
-                </Button>
-              </Link>
+              
+              {loading ? (
+                <div className="w-8 h-8 rounded-full bg-muted animate-pulse" />
+              ) : user ? (
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <Button variant="ghost" size="icon" className="rounded-full">
+                      <Avatar className="h-8 w-8">
+                        <AvatarFallback className="bg-primary text-primary-foreground text-sm">
+                          {getUserInitials()}
+                        </AvatarFallback>
+                      </Avatar>
+                    </Button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="end" className="w-56">
+                    <div className="px-2 py-1.5">
+                      <p className="text-sm font-medium">{getUserDisplayName()}</p>
+                      <p className="text-xs text-muted-foreground">{user.email}</p>
+                    </div>
+                    <DropdownMenuSeparator />
+                    <DropdownMenuItem asChild>
+                      <Link to="/account" className="cursor-pointer">
+                        <Settings className="mr-2 h-4 w-4" />
+                        Account Settings
+                      </Link>
+                    </DropdownMenuItem>
+                    <DropdownMenuSeparator />
+                    <DropdownMenuItem onClick={handleSignOut} className="text-destructive cursor-pointer">
+                      <LogOut className="mr-2 h-4 w-4" />
+                      Sign Out
+                    </DropdownMenuItem>
+                  </DropdownMenuContent>
+                </DropdownMenu>
+              ) : (
+                <>
+                  <Link to="/auth">
+                    <Button variant="secondary" size="sm" className="hidden sm:flex gap-2">
+                      <User className="h-4 w-4" />
+                      Sign In
+                    </Button>
+                    <Button variant="ghost" size="icon" className="sm:hidden">
+                      <User className="h-5 w-5" />
+                    </Button>
+                  </Link>
+                </>
+              )}
             </div>
           </div>
         )}

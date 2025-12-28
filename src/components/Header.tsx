@@ -1,13 +1,14 @@
-import { Radio, User, Heart, Menu } from "lucide-react";
+import { Radio, User, Heart, Menu, Search as SearchIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Link } from "react-router-dom";
 
 interface HeaderProps {
   onMenuClick?: () => void;
   showAuth?: boolean;
+  onSearchClick?: () => void;
 }
 
-export const Header = ({ onMenuClick, showAuth = true }: HeaderProps) => {
+export const Header = ({ onMenuClick, showAuth = true, onSearchClick }: HeaderProps) => {
   return (
     <header className="fixed top-0 left-0 right-0 z-50 glass-card border-b border-border/50">
       <div className="container flex items-center justify-between h-16 px-4">
@@ -37,6 +38,16 @@ export const Header = ({ onMenuClick, showAuth = true }: HeaderProps) => {
 
         {showAuth && (
           <div className="flex items-center gap-2">
+            {onSearchClick && (
+              <Button 
+                variant="ghost" 
+                size="icon" 
+                className="text-muted-foreground hover:text-foreground"
+                onClick={onSearchClick}
+              >
+                <SearchIcon className="h-5 w-5" />
+              </Button>
+            )}
             <Link to="/favorites">
               <Button variant="ghost" size="icon" className="text-muted-foreground hover:text-foreground">
                 <Heart className="h-5 w-5" />

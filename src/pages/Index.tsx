@@ -1,8 +1,8 @@
 import { useState, useMemo } from "react";
 import { Header } from "@/components/Header";
+import { GenreCard } from "@/components/GenreCard";
 import { NowPlayingBar } from "@/components/NowPlayingBar";
 import { ExpandedPlayer } from "@/components/ExpandedPlayer";
-import { SearchOverlay } from "@/components/SearchOverlay";
 import { MoodSection } from "@/components/MoodSection";
 import { RecentlyPlayedSection } from "@/components/RecentlyPlayedSection";
 import { SuggestedSection } from "@/components/SuggestedSection";
@@ -17,7 +17,6 @@ const Index = () => {
   const [isPlaying, setIsPlaying] = useState(false);
   const [isExpanded, setIsExpanded] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
-  const [isSearchOpen, setIsSearchOpen] = useState(false);
 
   const { recentlyPlayed, addToRecentlyPlayed, isLoggedIn } = useRecentlyPlayed();
 
@@ -45,9 +44,14 @@ const Index = () => {
   const groupedGenres = useMemo(() => groupGenresByMood(genres), []);
   const suggestedGenres = useMemo(() => getSuggestedGenres(recentlyPlayed), [recentlyPlayed]);
 
+  const isSearching = searchQuery.trim().length > 0;
+
   return (
     <div className="min-h-screen pb-24">
-      <Header onSearchClick={() => setIsSearchOpen(true)} />
+      <Header 
+        searchQuery={searchQuery}
+        onSearchChange={setSearchQuery}
+      />
 
       {/* Hero Section */}
       <section className="pt-24 pb-6 px-4">
@@ -73,56 +77,74 @@ const Index = () => {
       {/* Main Content */}
       <section className="px-4 pb-8">
         <div className="container">
-          {/* Recently Played */}
-          {recentlyPlayed.length > 0 && (
-            <RecentlyPlayedSection
-              genres={recentlyPlayed}
-              currentGenreId={currentGenre?.id}
-              isPlaying={isPlaying}
-              onGenreClick={handleGenreClick}
-              isLoggedIn={isLoggedIn}
-            />
-          )}
+          {isSearching ? (
+            // Search Results - Flat View
+            <div>
+              <p className="text-sm text-muted-foreground mb-4">
+                {filteredGenres.length} station{filteredGenres.length !== 1 ? "s" : ""} found for "{searchQuery}"
+              </p>
+              {filteredGenres.length > 0 ? (
+                <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-3 md:gap-4">
+                  {filteredGenres.map((genre, index) => (
+                    <div
+                      key={genre.id}
+                      className="animate-slide-up"
+                      style={{ animationDelay: `${index * 0.03}s` }}
+                    >
+                      <GenreCard
+                        genre={genre}
+                        onClick={handleGenreClick}
+                        isPlaying={currentGenre?.id === genre.id && isPlaying}
+                      />
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <div className="text-center py-12">
+                  <p className="text-muted-foreground">No stations found</p>
+                </div>
+              )}
+            </div>
+          ) : (
+            // Categorized View
+            <>
+              {/* Recently Played */}
+              {recentlyPlayed.length > 0 && (
+                <RecentlyPlayedSection
+                  genres={recentlyPlayed}
+                  currentGenreId={currentGenre?.id}
+                  isPlaying={isPlaying}
+                  onGenreClick={handleGenreClick}
+                  isLoggedIn={isLoggedIn}
+                />
+              )}
 
-          {/* Suggested For You */}
-          <SuggestedSection
-            genres={suggestedGenres}
-            currentGenreId={currentGenre?.id}
-            isPlaying={isPlaying}
-            onGenreClick={handleGenreClick}
-          />
-
-          {/* Mood Categories */}
-          {moodCategories.map(mood => {
-            const moodGenres = groupedGenres.get(mood.id) || [];
-            return (
-              <MoodSection
-                key={mood.id}
-                mood={mood}
-                genres={moodGenres}
+              {/* Suggested For You */}
+              <SuggestedSection
+                genres={suggestedGenres}
                 currentGenreId={currentGenre?.id}
                 isPlaying={isPlaying}
                 onGenreClick={handleGenreClick}
               />
-            );
-          })}
+
+              {/* Mood Categories */}
+              {moodCategories.map(mood => {
+                const moodGenres = groupedGenres.get(mood.id) || [];
+                return (
+                  <MoodSection
+                    key={mood.id}
+                    mood={mood}
+                    genres={moodGenres}
+                    currentGenreId={currentGenre?.id}
+                    isPlaying={isPlaying}
+                    onGenreClick={handleGenreClick}
+                  />
+                );
+              })}
+            </>
+          )}
         </div>
       </section>
-
-      {/* Search Overlay */}
-      <SearchOverlay
-        isOpen={isSearchOpen}
-        onClose={() => {
-          setIsSearchOpen(false);
-          setSearchQuery("");
-        }}
-        value={searchQuery}
-        onChange={setSearchQuery}
-        results={filteredGenres}
-        currentGenreId={currentGenre?.id}
-        isPlaying={isPlaying}
-        onGenreClick={handleGenreClick}
-      />
 
       {/* Now Playing Bar */}
       {currentGenre && nowPlaying && !isExpanded && (

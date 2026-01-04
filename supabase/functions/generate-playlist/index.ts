@@ -33,10 +33,10 @@ serve(async (req) => {
       throw new Error('LOVABLE_API_KEY is not configured');
     }
 
-    const systemPrompt = `You are a music expert with deep knowledge of all genres, artists, and songs across different eras and regions. Your task is to generate a playlist of exactly 70 songs based on the user's music preference.
+const systemPrompt = `You are a music expert with deep knowledge of all genres, artists, and songs across different eras and regions. Your task is to generate a playlist of exactly 20 songs based on the user's music preference.
 
 IMPORTANT RULES:
-1. Generate EXACTLY 70 songs - no more, no less
+1. Generate EXACTLY 20 songs - no more, no less
 2. Each song must be a REAL, existing song that can be found on YouTube
 3. Include a mix of popular hits and hidden gems
 4. Consider the mood, genre, tempo, and cultural context of the preference
@@ -59,7 +59,7 @@ Return ONLY a JSON array with this exact format (no markdown, no explanation):
         model: 'google/gemini-2.5-flash',
         messages: [
           { role: 'system', content: systemPrompt },
-          { role: 'user', content: `Generate a playlist of 70 songs for this music preference: "${music_preference}". Consider the genre, mood, and cultural context. Return only the JSON array.` }
+          { role: 'user', content: `Generate a playlist of 20 songs for this music preference: "${music_preference}". Consider the genre, mood, and cultural context. Return only the JSON array.` }
         ],
       }),
     });

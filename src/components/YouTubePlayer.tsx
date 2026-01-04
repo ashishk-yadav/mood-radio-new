@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState, useCallback } from "react";
 import { PlaylistSong } from "@/lib/playlistApi";
 import { cn } from "@/lib/utils";
 import { Loader2, ExternalLink } from "lucide-react";
@@ -11,22 +11,50 @@ interface YouTubePlayerProps {
   className?: string;
 }
 
+// Extract video ID from various YouTube URL formats
+const extractVideoId = (url: string): string | null => {
+  const patterns = [
+    /(?:youtube\.com\/watch\?v=|youtu\.be\/|youtube\.com\/embed\/)([^&\n?#]+)/,
+    /youtube\.com\/results\?search_query=([^&\n?#]+)/,
+  ];
+  
+  for (const pattern of patterns) {
+    const match = url.match(pattern);
+    if (match) {
+      // If it's a search URL, we'll use the search query for embedding
+      if (url.includes('search_query')) {
+        return null; // Will trigger search-based embed
+      }
+      return match[1];
+    }
+  }
+  return null;
+};
+
 export const YouTubePlayer = ({ song, isPlaying, onEnded, className }: YouTubePlayerProps) => {
   const [isLoading, setIsLoading] = useState(true);
-  const iframeRef = useRef<HTMLIFrameElement>(null);
+  const [embedUrl, setEmbedUrl] = useState<string>("");
 
-  // Create YouTube search embed URL
-  const getYouTubeEmbedUrl = (song: PlaylistSong) => {
-    const searchQuery = encodeURIComponent(`${song.title} ${song.artist} official audio`);
-    // Use YouTube's embed search playlist feature
+  // Create YouTube embed URL - uses search playlist for finding the song
+  const getYouTubeEmbedUrl = useCallback((song: PlaylistSong) => {
+    const videoId = extractVideoId(song.youtubeUrl);
+    
+    if (videoId) {
+      // Direct video embed if we have an ID
+      return `https://www.youtube.com/embed/${videoId}?autoplay=1&rel=0`;
+    }
+    
+    // Use search-based embed to find and play the song
+    const searchQuery = encodeURIComponent(`${song.title} ${song.artist}`);
     return `https://www.youtube.com/embed?listType=search&list=${searchQuery}&autoplay=1`;
-  };
+  }, []);
 
   useEffect(() => {
     if (song) {
       setIsLoading(true);
+      setEmbedUrl(getYouTubeEmbedUrl(song));
     }
-  }, [song?.title, song?.artist]);
+  }, [song?.title, song?.artist, getYouTubeEmbedUrl, song]);
 
   if (!song) {
     return (
@@ -48,12 +76,12 @@ export const YouTubePlayer = ({ song, isPlaying, onEnded, className }: YouTubePl
       )}
       
       <iframe
-        ref={iframeRef}
-        src={getYouTubeEmbedUrl(song)}
+        src={embedUrl}
         className="w-full aspect-video"
         allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
         allowFullScreen
         onLoad={() => setIsLoading(false)}
+        title={`${song.title} - ${song.artist}`}
       />
       
       <div className="absolute bottom-2 right-2">
@@ -61,10 +89,10 @@ export const YouTubePlayer = ({ song, isPlaying, onEnded, className }: YouTubePl
           variant="secondary"
           size="sm"
           onClick={() => window.open(song.youtubeUrl, '_blank')}
-          className="gap-1 text-xs"
+          className="gap-1 text-xs opacity-70 hover:opacity-100"
         >
           <ExternalLink className="h-3 w-3" />
-          Open in YouTube
+          YouTube
         </Button>
       </div>
     </div>

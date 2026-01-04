@@ -24,7 +24,7 @@ export function usePlaylist() {
     try {
       toast({
         title: "Generating playlist...",
-        description: `Creating 70 songs for "${musicPreference}"`,
+        description: `Creating 20 songs for "${musicPreference}"`,
       });
 
       const response = await generatePlaylist(musicPreference);

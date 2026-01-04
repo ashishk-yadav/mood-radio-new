@@ -1,8 +1,7 @@
 import { useEffect, useState, useCallback } from "react";
 import { PlaylistSong } from "@/lib/playlistApi";
 import { cn } from "@/lib/utils";
-import { Loader2, ExternalLink } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { Loader2, Volume2 } from "lucide-react";
 
 interface YouTubePlayerProps {
   song: PlaylistSong | null;
@@ -11,89 +10,61 @@ interface YouTubePlayerProps {
   className?: string;
 }
 
-// Extract video ID from various YouTube URL formats
-const extractVideoId = (url: string): string | null => {
-  const patterns = [
-    /(?:youtube\.com\/watch\?v=|youtu\.be\/|youtube\.com\/embed\/)([^&\n?#]+)/,
-    /youtube\.com\/results\?search_query=([^&\n?#]+)/,
-  ];
-  
-  for (const pattern of patterns) {
-    const match = url.match(pattern);
-    if (match) {
-      // If it's a search URL, we'll use the search query for embedding
-      if (url.includes('search_query')) {
-        return null; // Will trigger search-based embed
-      }
-      return match[1];
-    }
-  }
-  return null;
-};
-
 export const YouTubePlayer = ({ song, isPlaying, onEnded, className }: YouTubePlayerProps) => {
   const [isLoading, setIsLoading] = useState(true);
   const [embedUrl, setEmbedUrl] = useState<string>("");
 
-  // Create YouTube embed URL - uses search playlist for finding the song
-  const getYouTubeEmbedUrl = useCallback((song: PlaylistSong) => {
-    const videoId = extractVideoId(song.youtubeUrl);
-    
-    if (videoId) {
-      // Direct video embed if we have an ID
-      return `https://www.youtube.com/embed/${videoId}?autoplay=1&rel=0`;
-    }
-    
+  // Create YouTube embed URL for audio-only playback
+  const getYouTubeEmbedUrl = useCallback((song: PlaylistSong, autoplay: boolean) => {
     // Use search-based embed to find and play the song
-    const searchQuery = encodeURIComponent(`${song.title} ${song.artist}`);
-    return `https://www.youtube.com/embed?listType=search&list=${searchQuery}&autoplay=1`;
+    const searchQuery = encodeURIComponent(`${song.title} ${song.artist} audio`);
+    return `https://www.youtube.com/embed?listType=search&list=${searchQuery}&autoplay=${autoplay ? 1 : 0}`;
   }, []);
 
   useEffect(() => {
     if (song) {
       setIsLoading(true);
-      setEmbedUrl(getYouTubeEmbedUrl(song));
+      setEmbedUrl(getYouTubeEmbedUrl(song, isPlaying));
     }
-  }, [song?.title, song?.artist, getYouTubeEmbedUrl, song]);
+  }, [song?.title, song?.artist, getYouTubeEmbedUrl, song, isPlaying]);
 
   if (!song) {
-    return (
-      <div className={cn("flex items-center justify-center bg-muted/30 rounded-lg", className)}>
-        <p className="text-muted-foreground text-sm">Select a song to play</p>
-      </div>
-    );
+    return null;
   }
 
   return (
-    <div className={cn("relative rounded-lg overflow-hidden bg-black", className)}>
-      {isLoading && (
-        <div className="absolute inset-0 flex items-center justify-center bg-background/80 z-10">
-          <div className="flex flex-col items-center gap-2">
-            <Loader2 className="h-8 w-8 animate-spin text-primary" />
-            <span className="text-sm text-muted-foreground">Loading player...</span>
-          </div>
-        </div>
-      )}
+    <div className={cn("relative", className)}>
+      {/* Hidden YouTube iframe for audio playback */}
+      <div className="sr-only" aria-hidden="true">
+        <iframe
+          src={embedUrl}
+          className="w-1 h-1"
+          allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+          onLoad={() => setIsLoading(false)}
+          title={`${song.title} - ${song.artist}`}
+        />
+      </div>
       
-      <iframe
-        src={embedUrl}
-        className="w-full aspect-video"
-        allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-        allowFullScreen
-        onLoad={() => setIsLoading(false)}
-        title={`${song.title} - ${song.artist}`}
-      />
-      
-      <div className="absolute bottom-2 right-2">
-        <Button
-          variant="secondary"
-          size="sm"
-          onClick={() => window.open(song.youtubeUrl, '_blank')}
-          className="gap-1 text-xs opacity-70 hover:opacity-100"
-        >
-          <ExternalLink className="h-3 w-3" />
-          YouTube
-        </Button>
+      {/* Audio visualization indicator */}
+      <div className="flex items-center justify-center gap-3 p-4 rounded-lg bg-primary/10 border border-primary/20">
+        {isLoading ? (
+          <>
+            <Loader2 className="h-5 w-5 animate-spin text-primary" />
+            <span className="text-sm text-muted-foreground">Loading audio...</span>
+          </>
+        ) : (
+          <>
+            <Volume2 className="h-5 w-5 text-primary" />
+            <span className="text-sm text-foreground">Now playing audio</span>
+            {isPlaying && (
+              <div className="flex items-center gap-0.5 h-4 ml-2">
+                <span className="equalizer-bar w-1 bg-primary rounded-full" style={{ animationDelay: "0s" }} />
+                <span className="equalizer-bar w-1 bg-primary rounded-full" style={{ animationDelay: "0.1s" }} />
+                <span className="equalizer-bar w-1 bg-primary rounded-full" style={{ animationDelay: "0.2s" }} />
+              </div>
+            )}
+          </>
+        )}
       </div>
     </div>
   );

@@ -1,4 +1,4 @@
-import { ChevronDown, Play, Pause, SkipForward, SkipBack, Heart, Share2, Volume2, ListMusic, ExternalLink, Loader2, Tv } from "lucide-react";
+import { ChevronDown, Play, Pause, SkipForward, SkipBack, Heart, Share2, Volume2, ListMusic, ExternalLink, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Slider } from "@/components/ui/slider";
 import { ScrollArea } from "@/components/ui/scroll-area";
@@ -38,7 +38,6 @@ export const ExpandedPlayer = ({
   const [volume, setVolume] = useState([75]);
   const [isLiked, setIsLiked] = useState(false);
   const [showPlaylist, setShowPlaylist] = useState(false);
-  const [showVideoPlayer, setShowVideoPlayer] = useState(true);
   const relatedGenres = getRelatedGenres(genre.id);
   
   const currentSong = playlist[currentSongIndex];
@@ -66,26 +65,15 @@ export const ExpandedPlayer = ({
         <span className="text-sm font-medium text-muted-foreground">
           Now Playing
         </span>
-        <div className="flex items-center gap-1">
-          <Button 
-            variant="ghost" 
-            size="icon"
-            onClick={() => setShowVideoPlayer(!showVideoPlayer)}
-            className={cn(showVideoPlayer && "text-primary")}
-            title={showVideoPlayer ? "Hide video player" : "Show video player"}
-          >
-            <Tv className="h-5 w-5" />
-          </Button>
-          <Button 
-            variant="ghost" 
-            size="icon"
-            onClick={() => setShowPlaylist(!showPlaylist)}
-            className={cn(showPlaylist && "text-primary")}
-            title="Show playlist"
-          >
-            <ListMusic className="h-5 w-5" />
-          </Button>
-        </div>
+        <Button 
+          variant="ghost" 
+          size="icon"
+          onClick={() => setShowPlaylist(!showPlaylist)}
+          className={cn(showPlaylist && "text-primary")}
+          title="Show playlist"
+        >
+          <ListMusic className="h-5 w-5" />
+        </Button>
       </div>
 
       {showPlaylist ? (
@@ -158,45 +146,46 @@ export const ExpandedPlayer = ({
       ) : (
         /* Now Playing View */
         <div className="relative z-10 flex-1 flex flex-col items-center justify-center px-6 pb-8 gap-6 overflow-y-auto">
-          {/* YouTube Player or Album Art */}
-          {showVideoPlayer && currentSong ? (
+          {/* Album Art */}
+          <div className="relative w-full max-w-sm aspect-square rounded-2xl overflow-hidden shadow-2xl">
+            <img
+              src={genre.coverImage}
+              alt={genre.name}
+              className="w-full h-full object-cover"
+            />
+            <div className={cn(
+              "absolute inset-0 bg-gradient-to-br opacity-40",
+              genre.gradient
+            )} />
+            {isPlaying && (
+              <div className="absolute inset-0 flex items-center justify-center">
+                <div className="flex items-center gap-1.5 h-12">
+                  <span className="equalizer-bar w-2 bg-foreground/80 rounded-full" style={{ animationDelay: "0s" }} />
+                  <span className="equalizer-bar w-2 bg-foreground/80 rounded-full" style={{ animationDelay: "0.1s" }} />
+                  <span className="equalizer-bar w-2 bg-foreground/80 rounded-full" style={{ animationDelay: "0.2s" }} />
+                  <span className="equalizer-bar w-2 bg-foreground/80 rounded-full" style={{ animationDelay: "0.15s" }} />
+                  <span className="equalizer-bar w-2 bg-foreground/80 rounded-full" style={{ animationDelay: "0.25s" }} />
+                </div>
+              </div>
+            )}
+            {isLoadingPlaylist && (
+              <div className="absolute inset-0 flex items-center justify-center bg-background/50">
+                <div className="flex flex-col items-center gap-3">
+                  <Loader2 className="h-10 w-10 animate-spin text-primary" />
+                  <span className="text-sm text-muted-foreground">Generating playlist...</span>
+                </div>
+              </div>
+            )}
+          </div>
+
+          {/* Hidden YouTube Player for Audio */}
+          {currentSong && isPlaying && (
             <YouTubePlayer 
               song={currentSong} 
               isPlaying={isPlaying}
               onEnded={onNextSong}
-              className="w-full max-w-lg"
+              className="w-full max-w-sm"
             />
-          ) : (
-            <div className="relative w-full max-w-sm aspect-square rounded-2xl overflow-hidden shadow-2xl">
-              <img
-                src={genre.coverImage}
-                alt={genre.name}
-                className="w-full h-full object-cover"
-              />
-              <div className={cn(
-                "absolute inset-0 bg-gradient-to-br opacity-40",
-                genre.gradient
-              )} />
-              {isPlaying && (
-                <div className="absolute inset-0 flex items-center justify-center">
-                  <div className="flex items-center gap-1.5 h-12">
-                    <span className="equalizer-bar w-2 bg-foreground/80 rounded-full" style={{ animationDelay: "0s" }} />
-                    <span className="equalizer-bar w-2 bg-foreground/80 rounded-full" style={{ animationDelay: "0.1s" }} />
-                    <span className="equalizer-bar w-2 bg-foreground/80 rounded-full" style={{ animationDelay: "0.2s" }} />
-                    <span className="equalizer-bar w-2 bg-foreground/80 rounded-full" style={{ animationDelay: "0.15s" }} />
-                    <span className="equalizer-bar w-2 bg-foreground/80 rounded-full" style={{ animationDelay: "0.25s" }} />
-                  </div>
-                </div>
-              )}
-              {isLoadingPlaylist && (
-                <div className="absolute inset-0 flex items-center justify-center bg-background/50">
-                  <div className="flex flex-col items-center gap-3">
-                    <Loader2 className="h-10 w-10 animate-spin text-primary" />
-                    <span className="text-sm text-muted-foreground">Generating playlist...</span>
-                  </div>
-                </div>
-              )}
-            </div>
           )}
 
           {/* Track Info */}

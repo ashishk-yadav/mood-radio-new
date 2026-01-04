@@ -1,73 +1,48 @@
-import { ChevronDown, Play, Pause, SkipForward, SkipBack, Heart, Share2, Volume2, ListMusic, ExternalLink, Loader2 } from "lucide-react";
+import { ChevronDown, Play, Pause, SkipForward, SkipBack, Heart, Volume2, ListMusic, Loader2, Radio, Globe } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Slider } from "@/components/ui/slider";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Genre, getRelatedGenres } from "@/lib/genres";
-import { PlaylistSong } from "@/lib/playlistApi";
-import { YouTubePlayer, YouTubePlayerRef } from "@/components/YouTubePlayer";
+import { RadioStation } from "@/lib/radioApi";
 import { cn } from "@/lib/utils";
-import { useState, useRef, useEffect } from "react";
+import { useState } from "react";
 
 interface ExpandedPlayerProps {
   genre: Genre;
-  playlist: PlaylistSong[];
-  currentSongIndex: number;
+  stations: RadioStation[];
+  currentStationIndex: number;
   isPlaying: boolean;
-  isLoadingPlaylist: boolean;
+  isLoading: boolean;
+  volume: number;
   onPlayPause: () => void;
   onClose: () => void;
   onGenreChange: (genre: Genre) => void;
-  onNextSong: () => void;
-  onPreviousSong: () => void;
-  onSelectSong: (index: number) => void;
+  onNextStation: () => void;
+  onPreviousStation: () => void;
+  onSelectStation: (index: number) => void;
+  onVolumeChange: (volume: number) => void;
 }
 
 export const ExpandedPlayer = ({
   genre,
-  playlist,
-  currentSongIndex,
+  stations,
+  currentStationIndex,
   isPlaying,
-  isLoadingPlaylist,
+  isLoading,
+  volume,
   onPlayPause,
   onClose,
   onGenreChange,
-  onNextSong,
-  onPreviousSong,
-  onSelectSong,
+  onNextStation,
+  onPreviousStation,
+  onSelectStation,
+  onVolumeChange,
 }: ExpandedPlayerProps) => {
-  const [volume, setVolume] = useState([75]);
   const [isLiked, setIsLiked] = useState(false);
-  const [showPlaylist, setShowPlaylist] = useState(false);
+  const [showStations, setShowStations] = useState(false);
   const relatedGenres = getRelatedGenres(genre.id);
-  const playerRef = useRef<YouTubePlayerRef>(null);
   
-  const currentSong = playlist[currentSongIndex];
-
-  // Sync volume with YouTube player
-  useEffect(() => {
-    if (playerRef.current) {
-      playerRef.current.setVolume(volume[0]);
-    }
-  }, [volume]);
-
-  // Handle play/pause with ref control
-  const handlePlayPause = () => {
-    if (playerRef.current) {
-      if (isPlaying) {
-        playerRef.current.pauseVideo();
-      } else {
-        playerRef.current.playVideo();
-        playerRef.current.unMute();
-      }
-    }
-    onPlayPause();
-  };
-
-  const handleOpenYouTube = () => {
-    if (currentSong?.youtubeUrl) {
-      window.open(currentSong.youtubeUrl, '_blank');
-    }
-  };
+  const currentStation = stations[currentStationIndex];
 
   return (
     <div className="fixed inset-0 z-50 bg-background flex flex-col overflow-hidden">
@@ -83,28 +58,29 @@ export const ExpandedPlayer = ({
         <Button variant="ghost" size="icon" onClick={onClose}>
           <ChevronDown className="h-6 w-6" />
         </Button>
-        <span className="text-sm font-medium text-muted-foreground">
-          Now Playing
+        <span className="text-sm font-medium text-muted-foreground flex items-center gap-2">
+          <Radio className="h-4 w-4" />
+          Live Radio
         </span>
         <Button 
           variant="ghost" 
           size="icon"
-          onClick={() => setShowPlaylist(!showPlaylist)}
-          className={cn(showPlaylist && "text-primary")}
-          title="Show playlist"
+          onClick={() => setShowStations(!showStations)}
+          className={cn(showStations && "text-primary")}
+          title="Show stations"
         >
           <ListMusic className="h-5 w-5" />
         </Button>
       </div>
 
-      {showPlaylist ? (
-        /* Playlist View */
+      {showStations ? (
+        /* Stations List View */
         <div className="relative z-10 flex-1 flex flex-col px-4 pb-4 overflow-hidden">
           <div className="flex items-center justify-between mb-4">
             <h2 className="font-display text-xl font-bold">
-              Playlist ({playlist.length} songs)
+              Stations ({stations.length})
             </h2>
-            {isLoadingPlaylist && (
+            {isLoading && (
               <div className="flex items-center gap-2 text-muted-foreground">
                 <Loader2 className="h-4 w-4 animate-spin" />
                 <span className="text-sm">Loading...</span>
@@ -114,51 +90,59 @@ export const ExpandedPlayer = ({
           
           <ScrollArea className="flex-1">
             <div className="space-y-1 pr-4">
-              {playlist.map((song, index) => (
+              {stations.map((station, index) => (
                 <button
-                  key={`${song.title}-${index}`}
-                  onClick={() => onSelectSong(index)}
+                  key={`${station.name}-${index}`}
+                  onClick={() => onSelectStation(index)}
                   className={cn(
                     "w-full flex items-center gap-3 p-3 rounded-lg transition-colors text-left",
-                    index === currentSongIndex 
+                    index === currentStationIndex 
                       ? "bg-primary/20 border border-primary/30" 
                       : "hover:bg-secondary/50"
                   )}
                 >
-                  <span className={cn(
-                    "w-8 text-center text-sm",
-                    index === currentSongIndex ? "text-primary font-bold" : "text-muted-foreground"
-                  )}>
-                    {index === currentSongIndex && isPlaying ? (
-                      <div className="flex items-center justify-center gap-0.5 h-4">
-                        <span className="equalizer-bar w-0.5 bg-primary rounded-full" />
-                        <span className="equalizer-bar w-0.5 bg-primary rounded-full" />
-                        <span className="equalizer-bar w-0.5 bg-primary rounded-full" />
-                      </div>
+                  <div className="relative w-10 h-10 rounded-lg overflow-hidden flex-shrink-0 bg-secondary">
+                    {station.favicon ? (
+                      <img 
+                        src={station.favicon} 
+                        alt={station.name}
+                        className="w-full h-full object-cover"
+                        onError={(e) => {
+                          e.currentTarget.style.display = 'none';
+                        }}
+                      />
                     ) : (
-                      index + 1
+                      <div className="w-full h-full flex items-center justify-center">
+                        <Radio className="h-5 w-5 text-muted-foreground" />
+                      </div>
                     )}
-                  </span>
+                    {index === currentStationIndex && isPlaying && (
+                      <div className="absolute inset-0 flex items-center justify-center bg-background/50">
+                        <div className="flex items-center gap-0.5 h-3">
+                          <span className="equalizer-bar w-0.5 bg-primary rounded-full" />
+                          <span className="equalizer-bar w-0.5 bg-primary rounded-full" />
+                          <span className="equalizer-bar w-0.5 bg-primary rounded-full" />
+                        </div>
+                      </div>
+                    )}
+                  </div>
                   <div className="flex-1 min-w-0">
                     <p className={cn(
                       "text-sm font-medium truncate",
-                      index === currentSongIndex && "text-primary"
+                      index === currentStationIndex && "text-primary"
                     )}>
-                      {song.title}
+                      {station.name}
                     </p>
-                    <p className="text-xs text-muted-foreground truncate">
-                      {song.artist}
+                    <p className="text-xs text-muted-foreground truncate flex items-center gap-1">
+                      {station.country && (
+                        <>
+                          <Globe className="h-3 w-3" />
+                          {station.country}
+                        </>
+                      )}
+                      {station.bitrate > 0 && ` • ${station.bitrate}kbps`}
                     </p>
                   </div>
-                  <a
-                    href={song.youtubeUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    onClick={(e) => e.stopPropagation()}
-                    className="p-2 hover:text-primary transition-colors"
-                  >
-                    <ExternalLink className="h-4 w-4" />
-                  </a>
                 </button>
               ))}
             </div>
@@ -169,11 +153,22 @@ export const ExpandedPlayer = ({
         <div className="relative z-10 flex-1 flex flex-col items-center justify-center px-6 pb-8 gap-6 overflow-y-auto">
           {/* Album Art */}
           <div className="relative w-full max-w-sm aspect-square rounded-2xl overflow-hidden shadow-2xl">
-            <img
-              src={genre.coverImage}
-              alt={genre.name}
-              className="w-full h-full object-cover"
-            />
+            {currentStation?.favicon ? (
+              <img
+                src={currentStation.favicon}
+                alt={currentStation.name}
+                className="w-full h-full object-cover"
+                onError={(e) => {
+                  e.currentTarget.src = genre.coverImage;
+                }}
+              />
+            ) : (
+              <img
+                src={genre.coverImage}
+                alt={genre.name}
+                className="w-full h-full object-cover"
+              />
+            )}
             <div className={cn(
               "absolute inset-0 bg-gradient-to-br opacity-40",
               genre.gradient
@@ -189,39 +184,30 @@ export const ExpandedPlayer = ({
                 </div>
               </div>
             )}
-            {isLoadingPlaylist && (
+            {isLoading && (
               <div className="absolute inset-0 flex items-center justify-center bg-background/50">
                 <div className="flex flex-col items-center gap-3">
                   <Loader2 className="h-10 w-10 animate-spin text-primary" />
-                  <span className="text-sm text-muted-foreground">Generating playlist...</span>
+                  <span className="text-sm text-muted-foreground">Finding stations...</span>
                 </div>
               </div>
             )}
           </div>
 
-          {/* Hidden YouTube Player for Audio */}
-          {currentSong && (
-            <YouTubePlayer 
-              ref={playerRef}
-              song={currentSong} 
-              isPlaying={isPlaying}
-              onEnded={onNextSong}
-              className="w-full max-w-sm"
-            />
-          )}
-
-          {/* Track Info */}
+          {/* Station Info */}
           <div className="text-center space-y-2 w-full max-w-sm">
-            {currentSong ? (
+            {currentStation ? (
               <>
                 <h2 className="font-display text-2xl font-bold">
-                  {currentSong.title}
+                  {currentStation.name}
                 </h2>
-                <p className="text-muted-foreground">
-                  {currentSong.artist}
+                <p className="text-muted-foreground flex items-center justify-center gap-2">
+                  <Globe className="h-4 w-4" />
+                  {currentStation.country || 'Live Radio'}
+                  {currentStation.bitrate > 0 && ` • ${currentStation.bitrate}kbps`}
                 </p>
                 <p className="text-sm text-primary">
-                  {genre.name} • Song {currentSongIndex + 1} of {playlist.length}
+                  {genre.name} • Station {currentStationIndex + 1} of {stations.length}
                 </p>
               </>
             ) : (
@@ -230,7 +216,7 @@ export const ExpandedPlayer = ({
                   {genre.name}
                 </h2>
                 <p className="text-muted-foreground">
-                  {isLoadingPlaylist ? "Generating your playlist..." : "Ready to play"}
+                  {isLoading ? "Finding radio stations..." : "Ready to play"}
                 </p>
               </>
             )}
@@ -250,16 +236,16 @@ export const ExpandedPlayer = ({
             <Button 
               variant="ghost" 
               size="icon"
-              onClick={onPreviousSong}
-              disabled={playlist.length === 0}
+              onClick={onPreviousStation}
+              disabled={stations.length === 0}
             >
               <SkipBack className="h-6 w-6" />
             </Button>
 
             <Button
-              onClick={handlePlayPause}
+              onClick={onPlayPause}
               className="w-16 h-16 rounded-full bg-primary hover:bg-primary/90 text-primary-foreground"
-              disabled={isLoadingPlaylist}
+              disabled={isLoading}
             >
               {isPlaying ? (
                 <Pause className="h-7 w-7" fill="currentColor" />
@@ -271,8 +257,8 @@ export const ExpandedPlayer = ({
             <Button 
               variant="ghost" 
               size="icon"
-              onClick={onNextSong}
-              disabled={playlist.length === 0}
+              onClick={onNextStation}
+              disabled={stations.length === 0}
             >
               <SkipForward className="h-6 w-6" />
             </Button>
@@ -280,11 +266,10 @@ export const ExpandedPlayer = ({
             <Button 
               variant="ghost" 
               size="icon"
-              onClick={handleOpenYouTube}
-              disabled={!currentSong}
-              title="Open in YouTube"
+              onClick={() => setShowStations(true)}
+              title="View all stations"
             >
-              <ExternalLink className="h-6 w-6" />
+              <ListMusic className="h-6 w-6" />
             </Button>
           </div>
 
@@ -292,8 +277,8 @@ export const ExpandedPlayer = ({
           <div className="flex items-center gap-3 w-full max-w-xs">
             <Volume2 className="h-5 w-5 text-muted-foreground" />
             <Slider
-              value={volume}
-              onValueChange={setVolume}
+              value={[volume]}
+              onValueChange={(val) => onVolumeChange(val[0])}
               max={100}
               step={1}
               className="flex-1"
@@ -302,8 +287,8 @@ export const ExpandedPlayer = ({
         </div>
       )}
 
-      {/* Related Genres - Only show when not in playlist view */}
-      {!showPlaylist && (
+      {/* Related Genres - Only show when not in stations view */}
+      {!showStations && (
         <div className="relative z-10 px-6 pb-8">
           <h3 className="font-display font-semibold mb-3">Similar Vibes</h3>
           <div className="grid grid-cols-3 gap-3">

@@ -2,3 +2,6 @@ project_id = "yvjiiztxjwizprutnxbx"
 
 [functions.generate-playlist]
 verify_jwt = false
+
+[functions.get-radio-stream]
+verify_jwt = false

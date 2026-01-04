@@ -9,6 +9,16 @@ interface PlaylistState {
   musicPreference: string | null;
 }
 
+// Fisher-Yates shuffle algorithm
+function shuffleArray<T>(array: T[]): T[] {
+  const shuffled = [...array];
+  for (let i = shuffled.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+  }
+  return shuffled;
+}
+
 export function usePlaylist() {
   const { toast } = useToast();
   const [state, setState] = useState<PlaylistState>({
@@ -18,7 +28,26 @@ export function usePlaylist() {
     musicPreference: null,
   });
 
+  const shufflePlaylist = useCallback(() => {
+    setState(prev => ({
+      ...prev,
+      playlist: shuffleArray(prev.playlist),
+      currentIndex: 0,
+    }));
+    
+    toast({
+      title: "Playlist shuffled!",
+      description: "Songs have been reshuffled",
+    });
+  }, [toast]);
+
   const loadPlaylist = useCallback(async (musicPreference: string) => {
+    // If same category is selected and we already have a playlist, just reshuffle
+    if (state.musicPreference === musicPreference && state.playlist.length > 0) {
+      shufflePlaylist();
+      return state.playlist;
+    }
+
     setState(prev => ({ ...prev, isLoading: true, musicPreference }));
     
     try {
@@ -54,7 +83,7 @@ export function usePlaylist() {
       setState(prev => ({ ...prev, isLoading: false }));
       return [];
     }
-  }, [toast]);
+  }, [toast, state.musicPreference, state.playlist.length, shufflePlaylist]);
 
   const getCurrentSong = useCallback(() => {
     if (state.playlist.length === 0) return null;
@@ -93,5 +122,6 @@ export function usePlaylist() {
     nextSong,
     previousSong,
     selectSong,
+    shufflePlaylist,
   };
 }

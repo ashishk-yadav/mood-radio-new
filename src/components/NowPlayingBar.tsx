@@ -1,29 +1,46 @@
-import { Play, Pause, SkipForward, Volume2, Heart, X } from "lucide-react";
+import { Play, Pause, SkipForward, Volume2, Heart, X, ExternalLink, Loader2, SkipBack } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Slider } from "@/components/ui/slider";
-import { Genre, NowPlaying } from "@/lib/genres";
+import { Genre } from "@/lib/genres";
+import { PlaylistSong } from "@/lib/playlistApi";
 import { cn } from "@/lib/utils";
 import { useState } from "react";
 
 interface NowPlayingBarProps {
   genre: Genre;
-  nowPlaying: NowPlaying;
+  currentSong: PlaylistSong | null;
+  currentSongIndex: number;
+  totalSongs: number;
   isPlaying: boolean;
+  isLoadingPlaylist: boolean;
   onPlayPause: () => void;
   onClose: () => void;
   onExpand: () => void;
+  onNextSong: () => void;
+  onPreviousSong: () => void;
 }
 
 export const NowPlayingBar = ({
   genre,
-  nowPlaying,
+  currentSong,
+  currentSongIndex,
+  totalSongs,
   isPlaying,
+  isLoadingPlaylist,
   onPlayPause,
   onClose,
   onExpand,
+  onNextSong,
+  onPreviousSong,
 }: NowPlayingBarProps) => {
   const [volume, setVolume] = useState([75]);
   const [isLiked, setIsLiked] = useState(false);
+
+  const handleOpenYouTube = () => {
+    if (currentSong?.youtubeUrl) {
+      window.open(currentSong.youtubeUrl, '_blank');
+    }
+  };
 
   return (
     <div className="fixed bottom-0 left-0 right-0 z-50 glass-card border-t border-border/50">
@@ -36,15 +53,15 @@ export const NowPlayingBar = ({
           >
             <div className="relative w-14 h-14 rounded-lg overflow-hidden flex-shrink-0">
               <img
-                src={nowPlaying.currentTrack.albumArt}
-                alt={nowPlaying.currentTrack.title}
+                src={genre.coverImage}
+                alt={genre.name}
                 className="w-full h-full object-cover"
               />
               <div className={cn(
                 "absolute inset-0 bg-gradient-to-br opacity-60",
                 genre.gradient
               )} />
-              {isPlaying && (
+              {isPlaying && !isLoadingPlaylist && (
                 <div className="absolute inset-0 flex items-center justify-center">
                   <div className="flex items-center gap-0.5 h-4">
                     <span className="equalizer-bar w-1 bg-foreground rounded-full" />
@@ -54,17 +71,35 @@ export const NowPlayingBar = ({
                   </div>
                 </div>
               )}
+              {isLoadingPlaylist && (
+                <div className="absolute inset-0 flex items-center justify-center bg-background/50">
+                  <Loader2 className="h-5 w-5 animate-spin text-primary" />
+                </div>
+              )}
             </div>
             <div className="min-w-0 flex-1">
-              <p className="font-medium text-sm truncate group-hover:text-primary transition-colors">
-                {nowPlaying.currentTrack.title}
-              </p>
-              <p className="text-xs text-muted-foreground truncate">
-                {nowPlaying.currentTrack.artist}
-              </p>
-              <p className="text-xs text-primary/80 truncate mt-0.5">
-                {genre.name}
-              </p>
+              {currentSong ? (
+                <>
+                  <p className="font-medium text-sm truncate group-hover:text-primary transition-colors">
+                    {currentSong.title}
+                  </p>
+                  <p className="text-xs text-muted-foreground truncate">
+                    {currentSong.artist}
+                  </p>
+                  <p className="text-xs text-primary/80 truncate mt-0.5">
+                    {genre.name} • {currentSongIndex + 1}/{totalSongs}
+                  </p>
+                </>
+              ) : (
+                <>
+                  <p className="font-medium text-sm truncate group-hover:text-primary transition-colors">
+                    {genre.name}
+                  </p>
+                  <p className="text-xs text-muted-foreground truncate">
+                    {isLoadingPlaylist ? "Generating playlist..." : "Ready to play"}
+                  </p>
+                </>
+              )}
             </div>
           </button>
 
@@ -85,18 +120,48 @@ export const NowPlayingBar = ({
             <Button
               variant="ghost"
               size="icon"
+              onClick={onPreviousSong}
+              disabled={totalSongs === 0}
+              className="hidden sm:flex"
+            >
+              <SkipBack className="h-5 w-5" />
+            </Button>
+
+            <Button
+              variant="ghost"
+              size="icon"
               onClick={onPlayPause}
               className="w-12 h-12 rounded-full bg-primary hover:bg-primary/90 text-primary-foreground"
+              disabled={isLoadingPlaylist}
             >
-              {isPlaying ? (
+              {isLoadingPlaylist ? (
+                <Loader2 className="h-5 w-5 animate-spin" />
+              ) : isPlaying ? (
                 <Pause className="h-5 w-5" fill="currentColor" />
               ) : (
                 <Play className="h-5 w-5 ml-0.5" fill="currentColor" />
               )}
             </Button>
 
-            <Button variant="ghost" size="icon" className="hidden sm:flex">
+            <Button 
+              variant="ghost" 
+              size="icon" 
+              className="hidden sm:flex"
+              onClick={onNextSong}
+              disabled={totalSongs === 0}
+            >
               <SkipForward className="h-5 w-5" />
+            </Button>
+
+            <Button
+              variant="ghost"
+              size="icon"
+              onClick={handleOpenYouTube}
+              disabled={!currentSong}
+              className="hidden sm:flex"
+              title="Open in YouTube"
+            >
+              <ExternalLink className="h-4 w-4" />
             </Button>
           </div>
 

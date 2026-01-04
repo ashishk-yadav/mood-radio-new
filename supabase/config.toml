@@ -1,1 +1,4 @@
 project_id = "yvjiiztxjwizprutnxbx"
+
+[functions.generate-playlist]
+verify_jwt = false

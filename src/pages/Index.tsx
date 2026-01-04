@@ -6,26 +6,38 @@ import { ExpandedPlayer } from "@/components/ExpandedPlayer";
 import { MoodSection } from "@/components/MoodSection";
 import { RecentlyPlayedSection } from "@/components/RecentlyPlayedSection";
 import { SuggestedSection } from "@/components/SuggestedSection";
-import { genres, Genre, getMockNowPlaying, NowPlaying, moodCategories } from "@/lib/genres";
+import { genres, Genre, moodCategories } from "@/lib/genres";
 import { filterGenres, groupGenresByMood, getSuggestedGenres } from "@/lib/genreUtils";
 import { useRecentlyPlayed } from "@/hooks/useRecentlyPlayed";
+import { usePlaylist } from "@/hooks/usePlaylist";
 import { Radio } from "lucide-react";
 
 const Index = () => {
   const [currentGenre, setCurrentGenre] = useState<Genre | null>(null);
-  const [nowPlaying, setNowPlaying] = useState<NowPlaying | null>(null);
   const [isPlaying, setIsPlaying] = useState(false);
   const [isExpanded, setIsExpanded] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
 
   const { recentlyPlayed, addToRecentlyPlayed, isLoggedIn } = useRecentlyPlayed();
+  const { 
+    isLoading: isLoadingPlaylist, 
+    playlist, 
+    currentIndex, 
+    loadPlaylist, 
+    nextSong, 
+    previousSong, 
+    selectSong,
+    getCurrentSong 
+  } = usePlaylist();
 
-  const handleGenreClick = (genre: Genre) => {
+  const handleGenreClick = async (genre: Genre) => {
     setCurrentGenre(genre);
-    setNowPlaying(getMockNowPlaying(genre.id));
     setIsPlaying(true);
     setIsExpanded(false);
     addToRecentlyPlayed(genre);
+    
+    // Generate playlist using the genre name as music_preference
+    await loadPlaylist(genre.name);
   };
 
   const handlePlayPause = () => {
@@ -34,7 +46,6 @@ const Index = () => {
 
   const handleClose = () => {
     setCurrentGenre(null);
-    setNowPlaying(null);
     setIsPlaying(false);
     setIsExpanded(false);
   };
@@ -45,6 +56,7 @@ const Index = () => {
   const suggestedGenres = useMemo(() => getSuggestedGenres(recentlyPlayed), [recentlyPlayed]);
 
   const isSearching = searchQuery.trim().length > 0;
+  const currentSong = getCurrentSong();
 
   return (
     <div className="min-h-screen pb-24">
@@ -147,26 +159,36 @@ const Index = () => {
       </section>
 
       {/* Now Playing Bar */}
-      {currentGenre && nowPlaying && !isExpanded && (
+      {currentGenre && !isExpanded && (
         <NowPlayingBar
           genre={currentGenre}
-          nowPlaying={nowPlaying}
+          currentSong={currentSong}
+          currentSongIndex={currentIndex}
+          totalSongs={playlist.length}
           isPlaying={isPlaying}
+          isLoadingPlaylist={isLoadingPlaylist}
           onPlayPause={handlePlayPause}
           onClose={handleClose}
           onExpand={() => setIsExpanded(true)}
+          onNextSong={nextSong}
+          onPreviousSong={previousSong}
         />
       )}
 
       {/* Expanded Player */}
-      {currentGenre && nowPlaying && isExpanded && (
+      {currentGenre && isExpanded && (
         <ExpandedPlayer
           genre={currentGenre}
-          nowPlaying={nowPlaying}
+          playlist={playlist}
+          currentSongIndex={currentIndex}
           isPlaying={isPlaying}
+          isLoadingPlaylist={isLoadingPlaylist}
           onPlayPause={handlePlayPause}
           onClose={() => setIsExpanded(false)}
           onGenreChange={handleGenreClick}
+          onNextSong={nextSong}
+          onPreviousSong={previousSong}
+          onSelectSong={selectSong}
         />
       )}
     </div>

@@ -4,9 +4,9 @@ import { Slider } from "@/components/ui/slider";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Genre, getRelatedGenres } from "@/lib/genres";
 import { PlaylistSong } from "@/lib/playlistApi";
-import { YouTubePlayer } from "@/components/YouTubePlayer";
+import { YouTubePlayer, YouTubePlayerRef } from "@/components/YouTubePlayer";
 import { cn } from "@/lib/utils";
-import { useState } from "react";
+import { useState, useRef, useEffect } from "react";
 
 interface ExpandedPlayerProps {
   genre: Genre;
@@ -39,8 +39,29 @@ export const ExpandedPlayer = ({
   const [isLiked, setIsLiked] = useState(false);
   const [showPlaylist, setShowPlaylist] = useState(false);
   const relatedGenres = getRelatedGenres(genre.id);
+  const playerRef = useRef<YouTubePlayerRef>(null);
   
   const currentSong = playlist[currentSongIndex];
+
+  // Sync volume with YouTube player
+  useEffect(() => {
+    if (playerRef.current) {
+      playerRef.current.setVolume(volume[0]);
+    }
+  }, [volume]);
+
+  // Handle play/pause with ref control
+  const handlePlayPause = () => {
+    if (playerRef.current) {
+      if (isPlaying) {
+        playerRef.current.pauseVideo();
+      } else {
+        playerRef.current.playVideo();
+        playerRef.current.unMute();
+      }
+    }
+    onPlayPause();
+  };
 
   const handleOpenYouTube = () => {
     if (currentSong?.youtubeUrl) {
@@ -179,8 +200,9 @@ export const ExpandedPlayer = ({
           </div>
 
           {/* Hidden YouTube Player for Audio */}
-          {currentSong && isPlaying && (
+          {currentSong && (
             <YouTubePlayer 
+              ref={playerRef}
               song={currentSong} 
               isPlaying={isPlaying}
               onEnded={onNextSong}
@@ -235,7 +257,7 @@ export const ExpandedPlayer = ({
             </Button>
 
             <Button
-              onClick={onPlayPause}
+              onClick={handlePlayPause}
               className="w-16 h-16 rounded-full bg-primary hover:bg-primary/90 text-primary-foreground"
               disabled={isLoadingPlaylist}
             >

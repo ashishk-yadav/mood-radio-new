@@ -1,4 +1,4 @@
-import { useState, useMemo } from "react";
+import { useState, useMemo, useRef, useEffect } from "react";
 import { Header } from "@/components/Header";
 import { GenreCard } from "@/components/GenreCard";
 import { NowPlayingBar } from "@/components/NowPlayingBar";
@@ -6,29 +6,34 @@ import { ExpandedPlayer } from "@/components/ExpandedPlayer";
 import { MoodSection } from "@/components/MoodSection";
 import { RecentlyPlayedSection } from "@/components/RecentlyPlayedSection";
 import { SuggestedSection } from "@/components/SuggestedSection";
+import { RadioPlayer, RadioPlayerRef } from "@/components/RadioPlayer";
 import { genres, Genre, moodCategories } from "@/lib/genres";
 import { filterGenres, groupGenresByMood, getSuggestedGenres } from "@/lib/genreUtils";
 import { useRecentlyPlayed } from "@/hooks/useRecentlyPlayed";
-import { usePlaylist } from "@/hooks/usePlaylist";
+import { useRadio } from "@/hooks/useRadio";
 import { Radio } from "lucide-react";
+import { useToast } from "@/hooks/use-toast";
 
 const Index = () => {
   const [currentGenre, setCurrentGenre] = useState<Genre | null>(null);
   const [isPlaying, setIsPlaying] = useState(false);
   const [isExpanded, setIsExpanded] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
+  const [volume, setVolume] = useState(75);
 
+  const radioPlayerRef = useRef<RadioPlayerRef>(null);
+  const { toast } = useToast();
   const { recentlyPlayed, addToRecentlyPlayed, isLoggedIn } = useRecentlyPlayed();
   const { 
-    isLoading: isLoadingPlaylist, 
-    playlist, 
-    currentIndex, 
-    loadPlaylist, 
-    nextSong, 
-    previousSong, 
-    selectSong,
-    getCurrentSong 
-  } = usePlaylist();
+    stations,
+    currentStation,
+    currentStationIndex,
+    isLoadingStations, 
+    loadStations, 
+    nextStation, 
+    previousStation, 
+    selectStation,
+  } = useRadio();
 
   const handleGenreClick = async (genre: Genre) => {
     setCurrentGenre(genre);
@@ -36,19 +41,55 @@ const Index = () => {
     setIsExpanded(false);
     addToRecentlyPlayed(genre);
     
-    // Generate playlist using the genre name as music_preference
-    await loadPlaylist(genre.name);
+    // Load radio stations for the genre/mood
+    await loadStations(genre.name);
   };
 
   const handlePlayPause = () => {
+    if (radioPlayerRef.current) {
+      if (isPlaying) {
+        radioPlayerRef.current.pause();
+      } else {
+        radioPlayerRef.current.play();
+      }
+    }
     setIsPlaying(!isPlaying);
   };
 
   const handleClose = () => {
+    if (radioPlayerRef.current) {
+      radioPlayerRef.current.pause();
+    }
     setCurrentGenre(null);
     setIsPlaying(false);
     setIsExpanded(false);
   };
+
+  const handleVolumeChange = (newVolume: number) => {
+    setVolume(newVolume);
+    if (radioPlayerRef.current) {
+      radioPlayerRef.current.setVolume(newVolume);
+    }
+  };
+
+  const handleRadioError = (error: string) => {
+    toast({
+      title: "Stream Error",
+      description: error,
+      variant: "destructive",
+    });
+    // Try next station on error
+    if (stations.length > 1) {
+      nextStation();
+    }
+  };
+
+  // Update volume when player is ready
+  useEffect(() => {
+    if (radioPlayerRef.current && currentStation) {
+      radioPlayerRef.current.setVolume(volume);
+    }
+  }, [currentStation, volume]);
 
   // Filter and group genres
   const filteredGenres = useMemo(() => filterGenres(searchQuery), [searchQuery]);
@@ -56,10 +97,19 @@ const Index = () => {
   const suggestedGenres = useMemo(() => getSuggestedGenres(recentlyPlayed), [recentlyPlayed]);
 
   const isSearching = searchQuery.trim().length > 0;
-  const currentSong = getCurrentSong();
 
   return (
     <div className="min-h-screen pb-24">
+      {/* Hidden Radio Player */}
+      <RadioPlayer 
+        ref={radioPlayerRef}
+        station={currentStation}
+        isPlaying={isPlaying}
+        onError={handleRadioError}
+        onPlay={() => setIsPlaying(true)}
+        onPause={() => setIsPlaying(false)}
+      />
+
       <Header 
         searchQuery={searchQuery}
         onSearchChange={setSearchQuery}
@@ -162,16 +212,18 @@ const Index = () => {
       {currentGenre && !isExpanded && (
         <NowPlayingBar
           genre={currentGenre}
-          currentSong={currentSong}
-          currentSongIndex={currentIndex}
-          totalSongs={playlist.length}
+          currentStation={currentStation}
+          currentStationIndex={currentStationIndex}
+          totalStations={stations.length}
           isPlaying={isPlaying}
-          isLoadingPlaylist={isLoadingPlaylist}
+          isLoading={isLoadingStations}
+          volume={volume}
           onPlayPause={handlePlayPause}
           onClose={handleClose}
           onExpand={() => setIsExpanded(true)}
-          onNextSong={nextSong}
-          onPreviousSong={previousSong}
+          onNextStation={nextStation}
+          onPreviousStation={previousStation}
+          onVolumeChange={handleVolumeChange}
         />
       )}
 
@@ -179,16 +231,18 @@ const Index = () => {
       {currentGenre && isExpanded && (
         <ExpandedPlayer
           genre={currentGenre}
-          playlist={playlist}
-          currentSongIndex={currentIndex}
+          stations={stations}
+          currentStationIndex={currentStationIndex}
           isPlaying={isPlaying}
-          isLoadingPlaylist={isLoadingPlaylist}
+          isLoading={isLoadingStations}
+          volume={volume}
           onPlayPause={handlePlayPause}
           onClose={() => setIsExpanded(false)}
           onGenreChange={handleGenreClick}
-          onNextSong={nextSong}
-          onPreviousSong={previousSong}
-          onSelectSong={selectSong}
+          onNextStation={nextStation}
+          onPreviousStation={previousStation}
+          onSelectStation={selectStation}
+          onVolumeChange={handleVolumeChange}
         />
       )}
     </div>

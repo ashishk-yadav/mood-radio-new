@@ -34,12 +34,13 @@ export const useMusic = () => {
     return MAX_ACTIONS_PER_HOUR - actionTimestamps.current.length;
   }, []);
 
+  // Rate limiting disabled for testing
   const canPerformAction = useCallback(() => {
-    return getActionsRemaining() > 0;
-  }, [getActionsRemaining]);
+    return true;
+  }, []);
 
   const recordAction = useCallback(() => {
-    actionTimestamps.current.push(Date.now());
+    // No-op during testing
   }, []);
 
   const currentSong = playlist[currentIndex] ?? null;

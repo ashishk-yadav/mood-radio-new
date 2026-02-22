@@ -68,7 +68,7 @@ export const Header = ({
   };
 
   return (
-    <header className="fixed top-0 left-0 right-0 z-50 glass-card border-b border-border/50">
+    <header className="fixed top-0 left-0 right-0 z-50 glass-card border-b border-border/50 pt-[env(safe-area-inset-top)]">
       <div className="container flex items-center justify-between h-16 px-4">
         {/* Logo - hide on mobile when search is expanded */}
         <div className={`flex items-center gap-4 ${isSearchExpanded ? 'hidden sm:flex' : 'flex'}`}>
@@ -112,7 +112,7 @@ export const Header = ({
                       type="text"
                       value={searchQuery}
                       onChange={(e) => onSearchChange?.(e.target.value)}
-                      placeholder="Search stations..."
+                      placeholder="Search moods..."
                       className="pl-9 pr-8 h-9 bg-card/80 border-border/50 rounded-full text-sm"
                     />
                     {searchQuery && (

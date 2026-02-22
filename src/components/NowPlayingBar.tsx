@@ -1,46 +1,54 @@
-import { Play, Pause, SkipForward, Volume2, Heart, X, Loader2, SkipBack, Radio } from "lucide-react";
+import { Play, Pause, Volume2, Heart, X, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Slider } from "@/components/ui/slider";
 import { Genre } from "@/lib/genres";
-import { RadioStation } from "@/lib/radioApi";
+import { Song } from "@/lib/musicApi";
 import { cn } from "@/lib/utils";
 import { useState } from "react";
 
 interface NowPlayingBarProps {
   genre: Genre;
-  currentStation: RadioStation | null;
-  currentStationIndex: number;
-  totalStations: number;
+  currentSong: Song | null;
+  moodName: string;
   isPlaying: boolean;
   isLoading: boolean;
   volume: number;
+  progress: number;
+  isAdPlaying: boolean;
+  adTimeRemaining: number;
   onPlayPause: () => void;
   onClose: () => void;
   onExpand: () => void;
-  onNextStation: () => void;
-  onPreviousStation: () => void;
   onVolumeChange: (volume: number) => void;
 }
 
 export const NowPlayingBar = ({
   genre,
-  currentStation,
-  currentStationIndex,
-  totalStations,
+  currentSong,
+  moodName,
   isPlaying,
   isLoading,
   volume,
+  progress,
+  isAdPlaying,
+  adTimeRemaining,
   onPlayPause,
   onClose,
   onExpand,
-  onNextStation,
-  onPreviousStation,
   onVolumeChange,
 }: NowPlayingBarProps) => {
   const [isLiked, setIsLiked] = useState(false);
 
   return (
-    <div className="fixed bottom-0 left-0 right-0 z-50 glass-card border-t border-border/50">
+    <div className="fixed bottom-0 left-0 right-0 z-50 glass-card border-t border-border/50 pb-[env(safe-area-inset-bottom)]">
+      {/* Progress bar */}
+      <div className="absolute top-0 left-0 right-0 h-0.5 bg-muted">
+        <div
+          className="h-full bg-primary transition-all duration-300"
+          style={{ width: `${progress * 100}%` }}
+        />
+      </div>
+
       <div className="container">
         <div className="flex items-center h-20 gap-4">
           {/* Album Art & Track Info */}
@@ -49,13 +57,13 @@ export const NowPlayingBar = ({
             className="flex items-center gap-3 flex-1 min-w-0 group"
           >
             <div className="relative w-14 h-14 rounded-lg overflow-hidden flex-shrink-0">
-              {currentStation?.favicon ? (
+              {currentSong?.coverImageUrl ? (
                 <img
-                  src={currentStation.favicon}
-                  alt={currentStation.name}
+                  src={currentSong.coverImageUrl}
+                  alt={currentSong.title}
                   className="w-full h-full object-cover"
                   onError={(e) => {
-                    e.currentTarget.style.display = 'none';
+                    e.currentTarget.style.display = "none";
                   }}
                 />
               ) : (
@@ -65,10 +73,7 @@ export const NowPlayingBar = ({
                   className="w-full h-full object-cover"
                 />
               )}
-              <div className={cn(
-                "absolute inset-0 bg-gradient-to-br opacity-60",
-                genre.gradient
-              )} />
+              <div className={cn("absolute inset-0 bg-gradient-to-br opacity-60", genre.gradient)} />
               {isPlaying && !isLoading && (
                 <div className="absolute inset-0 flex items-center justify-center">
                   <div className="flex items-center gap-0.5 h-4">
@@ -86,18 +91,21 @@ export const NowPlayingBar = ({
               )}
             </div>
             <div className="min-w-0 flex-1">
-              {currentStation ? (
+              {currentSong ? (
                 <>
                   <p className="font-medium text-sm truncate group-hover:text-primary transition-colors">
-                    {currentStation.name}
+                    {currentSong.title}
                   </p>
-                  <p className="text-xs text-muted-foreground truncate flex items-center gap-1">
-                    <Radio className="h-3 w-3" />
-                    {currentStation.country || 'Live Radio'}
-                    {currentStation.bitrate > 0 && ` • ${currentStation.bitrate}kbps`}
+                  <p className="text-xs text-muted-foreground truncate">
+                    {currentSong.artist}
                   </p>
                   <p className="text-xs text-primary/80 truncate mt-0.5">
-                    {genre.name} • Station {currentStationIndex + 1}/{totalStations}
+                    {moodName}
+                    {isAdPlaying && (
+                      <span className="ml-2 px-1.5 py-0.5 bg-accent/20 text-accent rounded text-[10px] font-semibold">
+                        AD {adTimeRemaining}s
+                      </span>
+                    )}
                   </p>
                 </>
               ) : (
@@ -106,7 +114,7 @@ export const NowPlayingBar = ({
                     {genre.name}
                   </p>
                   <p className="text-xs text-muted-foreground truncate">
-                    {isLoading ? "Finding stations..." : "Ready to play"}
+                    {isLoading ? "Loading songs..." : "Ready to play"}
                   </p>
                 </>
               )}
@@ -119,22 +127,9 @@ export const NowPlayingBar = ({
               variant="ghost"
               size="icon"
               onClick={() => setIsLiked(!isLiked)}
-              className={cn(
-                "hidden sm:flex",
-                isLiked && "text-accent"
-              )}
+              className={cn("hidden sm:flex", isLiked && "text-accent")}
             >
               <Heart className={cn("h-5 w-5", isLiked && "fill-current")} />
-            </Button>
-
-            <Button
-              variant="ghost"
-              size="icon"
-              onClick={onPreviousStation}
-              disabled={totalStations === 0}
-              className="hidden sm:flex"
-            >
-              <SkipBack className="h-5 w-5" />
             </Button>
 
             <Button
@@ -151,16 +146,6 @@ export const NowPlayingBar = ({
               ) : (
                 <Play className="h-5 w-5 ml-0.5" fill="currentColor" />
               )}
-            </Button>
-
-            <Button 
-              variant="ghost" 
-              size="icon" 
-              className="hidden sm:flex"
-              onClick={onNextStation}
-              disabled={totalStations === 0}
-            >
-              <SkipForward className="h-5 w-5" />
             </Button>
           </div>
 

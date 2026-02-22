@@ -12,7 +12,7 @@ export const GenreCard = ({ genre, onClick, isPlaying }: GenreCardProps) => {
   return (
     <button
       onClick={() => onClick(genre)}
-      className="genre-card group w-full text-left aspect-[3/4] relative"
+      className="genre-card group w-full text-left aspect-[3/4] relative touch-manipulation"
     >
       {/* Background Image */}
       <div className="absolute inset-0 rounded-xl overflow-hidden">
@@ -45,7 +45,7 @@ export const GenreCard = ({ genre, onClick, isPlaying }: GenreCardProps) => {
         )}
 
         {/* Play button overlay */}
-        <div className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity duration-300">
+        <div className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 group-active:opacity-100 transition-opacity duration-300 [@media(hover:none)]:opacity-100">
           <div className="w-12 h-12 rounded-full bg-primary/90 flex items-center justify-center shadow-lg transform scale-90 group-hover:scale-100 transition-transform duration-300">
             <Play className="h-5 w-5 text-primary-foreground ml-0.5" fill="currentColor" />
           </div>
